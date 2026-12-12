@@ -68,6 +68,20 @@ def limpieza_nodos_carteras():
     # Conversion del Dataframe limpio a lista de diccionarios
     return dataframe_carteras.to_dict(orient="records")
 
+
+def lectura_bloque_transacciones():
+    """Dado un fichero JSON con una lista de bloques de transacciones, lo lee y devuelve una lista de diccionarios, donde cada diccionario contiene la información de una transaccion."""
+    archivo_a_leer = RUTA_ARCHIVO_TRANSACCIONES 
+
+    lista_transacciones_subir = []
+    with open(archivo_a_leer, encoding="utf-8") as archivo:
+        bloques = json.load(archivo)
+        for bloque in bloques:
+            for transaccion in bloque["transacciones"]:
+                lista_transacciones_subir.append(transaccion)
+    
+    return lista_transacciones_subir
+
 def main():
     # Configuracion del logging
     logging.basicConfig(
@@ -114,6 +128,13 @@ def main():
     lista_nodos_tras_limpieza = limpieza_nodos_carteras()
     logging.info("Archivo CSV limpiado con éxito.")
     
+
+    # Leemos las transacciones de un archivo JSON y las cargamos en la BBDD
+    logging.info("Leyendo el archivo JSON con la información de las transacciones.")
+    lista_transacciones = lectura_bloque_transacciones()
+    logging.info("Archivo JSON leido con éxito.")
+
+
     # Cerrado de la conexion a la BBDD
     driver_Neo4J.close()
     logging.info("Cerrada la conexión con la BBDD.")
