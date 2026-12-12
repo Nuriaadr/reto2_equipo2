@@ -5,13 +5,13 @@ import logging
 import json
 
 # LECTURA DE FICHEROS
-DATOS_PRUEBA = False
-RUTA_FICHERO_DATOS = Path(__file__).resolve().parent / "data" /  ("prueba" if DATOS_PRUEBA else "produccion")
+DATOS_PRUEBA = True
+RUTA_FICHERO_DATOS = Path(__file__).resolve().parent.parent / "data" /  ("prueba" if DATOS_PRUEBA else "produccion")
 RUTA_ARCHIVO_CARTERAS = RUTA_FICHERO_DATOS / "nodos_carteras.csv"
 RUTA_ARCHIVO_TRANSACCIONES = RUTA_FICHERO_DATOS / "bloques_transacciones.json"
 
 # CREDENCIALES NE04J
-URI_NEO4J = "neo4j://neo4j:7687"
+URI_NEO4J = "neo4j://localhost:7687"
 CREDENCIALES_NEO4J = ("neo4j", "P@ssw0rd")
 
 # RESTRICCIONES NEO4J
