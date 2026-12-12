@@ -4,6 +4,12 @@ import pandas as pd
 import logging
 import json
 
+# LECTURA DE FICHEROS
+DATOS_PRUEBA = False
+RUTA_FICHERO_DATOS = Path(__file__).resolve().parent / "data" /  ("prueba" if DATOS_PRUEBA else "produccion")
+RUTA_ARCHIVO_CARTERAS = RUTA_FICHERO_DATOS / "nodos_carteras.csv"
+RUTA_ARCHIVO_TRANSACCIONES = RUTA_FICHERO_DATOS / "bloques_transacciones.json"
+
 # CREDENCIALES NE04J
 URI_NEO4J = "neo4j://neo4j:7687"
 CREDENCIALES_NEO4J = ("neo4j", "P@ssw0rd")
@@ -12,6 +18,55 @@ CREDENCIALES_NEO4J = ("neo4j", "P@ssw0rd")
 RESTRICCIONES_WALLET = ["CREATE CONSTRAINT wallet_id IF NOT EXISTS FOR (w:Wallet) REQUIRE w.wallet_id IS UNIQUE"]
 RESTRICCIONES_EXCHANGE = ["CREATE CONSTRAINT exchange_id IF NOT EXISTS FOR (e:Exchange) REQUIRE e.wallet_id IS UNIQUE"]
 INDICE_TRANSACCIONES  = ["CREATE INDEX transaccion_timestamp IF NOT EXISTS FOR ()-[r:TRANSFIERE]-() ON (r.timestamp)"]
+
+
+def limpieza_nodos_carteras():
+    """Lee el archivo CSV con la información de los nodos de las carteras.
+    Devuelve una lista de diccionarios, en la que cada diccionario contiene la información de una cartera tras su normalización y limpieza."""
+    archivo_a_leer = RUTA_ARCHIVO_CARTERAS 
+    dataframe_carteras = pd.read_csv(archivo_a_leer)
+
+    # Limpieza de nulos y duplicados en la ID
+    dataframe_carteras = dataframe_carteras.dropna(subset=["wallet_id"]).drop_duplicates(subset=["wallet_id"])
+    logging.info("Limpiadas IDs nulas y IDs repetidas.")
+    
+    # Limpieza de espacios en blanco 
+    dataframe_carteras["wallet_id"] = dataframe_carteras["wallet_id"].str.strip()
+    dataframe_carteras["tipo"] = dataframe_carteras["tipo"].str.strip()
+    dataframe_carteras["pais_registro"] = dataframe_carteras["pais_registro"].str.strip().str.upper()
+    logging.info("Limpiados espacios en blanco.")
+
+    # Normalizacion y limpieza del booleano KYC
+    MAPA_LIMPIEZA_TRUE = {"true": True, "1": True, "si": True, "yes": True}
+    MAPA_LIMPIEZA_FALSE = {"false": False, "0": False, "no": False}
+    dataframe_carteras["kyc"] = (
+        dataframe_carteras["kyc"]
+        .astype(str)
+        .str.strip()
+        .str.lower()
+        .map(MAPA_LIMPIEZA_TRUE)
+        .map(MAPA_LIMPIEZA_FALSE)
+        .fillna(False)
+        .astype(bool)
+    )
+    logging.info("Limpiado y normalizado el atributo booleano KYC.")
+    
+    # Limpieza del numerico flotante riesgo_previo
+    dataframe_carteras["riesgo_previo"] = pd.to_numeric(dataframe_carteras["riesgo_previo"], errors="coerce").fillna(0.0)
+    logging.info("Limpiado el atributo numérico riesgo_previo, y valores nulos asignados 0.0.")
+    
+    # Normalizacion de paises vacios
+    dataframe_carteras["pais_registro"] = (
+        dataframe_carteras["pais_registro"]
+        .fillna("DESCONOCIDO")
+        .astype(str)
+        .str.strip()
+        .replace("", "DESCONOCIDO")
+        .str.upper()
+    )
+    logging.info("Limpiado el atributo pais_registro, y valores nulos asignados DESCONOCIDO.")
+    # Conversion del Dataframe limpio a lista de diccionarios
+    return dataframe_carteras.to_dict(orient="records")
 
 def main():
     # Configuracion del logging
@@ -50,6 +105,15 @@ def main():
         driver_Neo4J.execute_query(restriccion, database_="neo4j")
     logging.info("Cargado el indice de :TRANSFIERE.")
 
+
+    # Leemos los nodos de un archivo CSV y los cargamos en la BBDD
+    logging.info("Se van a cargar los datos: " + ("de prueba" if DATOS_PRUEBA else "de produccion"))
+    
+    logging.info("Leyendo el archivo CSV con la información de los nodos.")
+    
+    lista_nodos_tras_limpieza = limpieza_nodos_carteras()
+    logging.info("Archivo CSV limpiado con éxito.")
+    
     # Cerrado de la conexion a la BBDD
     driver_Neo4J.close()
     logging.info("Cerrada la conexión con la BBDD.")
