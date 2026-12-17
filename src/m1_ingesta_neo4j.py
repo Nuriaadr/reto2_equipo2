@@ -5,7 +5,7 @@ import logging
 import json
 
 # LECTURA DE FICHEROS
-DATOS_PRUEBA = False
+DATOS_PRUEBA = True
 RUTA_FICHERO_DATOS = Path(__file__).resolve().parent.parent / "data" /  ("prueba" if DATOS_PRUEBA else "produccion")
 RUTA_ARCHIVO_CARTERAS = RUTA_FICHERO_DATOS / "nodos_carteras.csv"
 RUTA_ARCHIVO_TRANSACCIONES = RUTA_FICHERO_DATOS / "bloques_transacciones.json"
