@@ -6,10 +6,12 @@ from m1_ingesta_neo4j import CREDENCIALES_NEO4J, URI_NEO4J
 
 driver = GraphDatabase.driver(URI_NEO4J, auth=CREDENCIALES_NEO4J)
 
-
 records, _, _ = driver.execute_query("""
   MATCH p=(w:Wallet)-[:TRANSFIERE*3..6]->(w)
   WHERE ALL(r IN relationships(p) WHERE r.monto_btc > $importe_min)
+  AND ALL (n in nodes(p)[1..] WHERE w.wallet_id <=n.wallet_id) 
+      AND ALL(i IN range(0, length(p)-1) WHERE
+          ALL(j IN range(i+1, length(p)-1) WHERE nodes(p)[i] <> nodes(p)[j]))
   RETURN w.wallet_id AS cartera_origen,
          length(p) AS numero_saltos,
          nodes(p) AS secuencia_nodos,
@@ -19,3 +21,8 @@ records, _, _ = driver.execute_query("""
 for r in records:
     ruta = " -> ".join(n["wallet_id"] for n in r["secuencia_nodos"])
     print(f"{ruta} ({r['numero_saltos']} saltos, {r['volumen_total']} BTC)")
+
+
+# Diseñaréis una consulta que identifique pares (origen, destino) conectados a través de al menos min_mulas (por defecto 5) 
+# carteras intermedias distintas (origen -> mula -> destino), evitando que el origen y el destino coincidan. 
+# Debe devolver el origen, el destino, el recuento de mulas y la lista de identificadores de las mulas implicadas.
